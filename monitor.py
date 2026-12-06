@@ -58,12 +58,28 @@ def ler_dados(caminho):
 
 def calcular_limites(valores):
     """Limites de controle estatistico: media +/- 3 desvios padrao.
-    Usa a mediana e o desvio sem extremos para que as proprias anomalias
-    nao 'abram' os limites."""
+    Usa a mediana e o desvio sem os pontos mais extremos para que as
+    proprias anomalias nao 'abram' os limites. Se sobrarem poucos pontos
+    "normais" (ex.: muitos outliers proximos entre si, ou poucas leituras
+    no total), usa todos os valores para nao quebrar com StatisticsError.
+    """
+    if len(valores) < 2:
+        raise ValueError(
+            "calcular_limites precisa de pelo menos 2 leituras para calcular limites de controle."
+        )
+
     centro = statistics.median(valores)
     normais = [v for v in valores if abs(v - centro) < 1.5]
+    if len(normais) < 2:
+        normais = valores
+
     media = statistics.mean(normais)
     desvio = statistics.stdev(normais)
+    if desvio == 0:
+        # Evita limites "colados" na media quando os dados normais sao
+        # identicos, o que marcaria qualquer variacao minima como anomalia.
+        desvio = 1e-6
+
     return media, media - 3 * desvio, media + 3 * desvio
 
 
