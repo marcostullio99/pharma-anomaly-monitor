@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from monitor import calcular_limites, detectar_anomalias
+from monitor import calcular_limites, detectar_anomalias, ler_coluna
 
 
 def test_calcular_limites_ignora_outliers_no_calculo_da_media():
@@ -61,3 +61,22 @@ def test_calcular_limites_com_valores_identicos_nao_gera_limites_colados():
 def test_calcular_limites_com_menos_de_duas_leituras_levanta_erro_claro():
     with pytest.raises(ValueError):
         calcular_limites([37.0])
+
+
+def test_ler_coluna_generico_le_e_ignora_linhas_invalidas(tmp_path, capsys):
+    """ler_coluna deve ler qualquer coluna do CSV (nao so temperatura) e
+    ignorar, com aviso, linhas onde aquela coluna especifica nao e valida."""
+    caminho = tmp_path / "dados.csv"
+    caminho.write_text(
+        "timestamp,temperatura,ph\n"
+        "2026-01-01 00:00,37.0,7.0\n"
+        "2026-01-01 00:05,ruim,7.1\n"
+        "2026-01-01 00:10,37.2,ruim\n",
+        encoding="utf-8",
+    )
+
+    horarios, valores = ler_coluna(str(caminho), "ph", float)
+
+    assert valores == [7.0, 7.1]
+    assert len(horarios) == 2
+    assert "invalido" in capsys.readouterr().out
