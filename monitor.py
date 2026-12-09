@@ -1,13 +1,14 @@
 """
-Monitor de Processo com Deteccao de Anomalias - v0.2 (pharma-anomaly-monitor)
+Monitor de Processo com Deteccao de Anomalias - v0.3 (pharma-anomaly-monitor)
 Evolucao do projeto de estudo monitor-processo: detecta anomalias na temperatura
-de um biorreator (processo farmaceutico).
+e no pH de um biorreator (processo farmaceutico).
 
 Etapas:
 1. Gera dados simulados (ou le um CSV real, se existir)
-2. Calcula media, desvio padrao e limites de controle (media +/- 3 sigma)
-3. Marca os pontos fora dos limites como anomalias
-4. Gera um grafico e um relatorio no terminal
+2. Le cada variavel de processo com uma funcao generica de leitura (ler_coluna)
+3. Calcula media, desvio padrao e limites de controle (media +/- 3 sigma)
+4. Marca os pontos fora dos limites como anomalias
+5. Gera um grafico (temperatura) e um relatorio no terminal (temperatura e pH)
 """
 
 import csv
@@ -20,40 +21,59 @@ import matplotlib.pyplot as plt
 
 ARQUIVO_DADOS = "dados_biorreator.csv"
 SETPOINT = 37.0  # graus C - temperatura ideal do processo
+SETPOINT_PH = 7.0  # pH ideal do processo
 N_LEITURAS = 288  # 24h com uma leitura a cada 5 min
 
 
 def gerar_dados_simulados(caminho, n=N_LEITURAS):
-    """Cria um CSV com leituras de temperatura e algumas anomalias propositais."""
+    """Cria um CSV com leituras de temperatura e pH, e algumas anomalias propositais."""
     random.seed(7)
     inicio = datetime(2026, 12, 1, 0, 0)
-    anomalias = {60: 39.2, 61: 39.5, 150: 34.6, 230: 39.8}  # indice: valor
+    anomalias_temp = {60: 39.2, 61: 39.5, 150: 34.6, 230: 39.8}  # indice: valor
+    anomalias_ph = {100: 7.9, 101: 8.0, 200: 6.1}  # indice: valor
 
     with open(caminho, "w", newline="", encoding="utf-8") as f:
         escritor = csv.writer(f)
-        escritor.writerow(["timestamp", "temperatura"])
+        escritor.writerow(["timestamp", "temperatura", "ph"])
         for i in range(n):
             horario = inicio + timedelta(minutes=5 * i)
-            temp = anomalias.get(i, random.gauss(SETPOINT, 0.25))
-            escritor.writerow([horario.strftime("%Y-%m-%d %H:%M"), round(temp, 2)])
+            temp = anomalias_temp.get(i, random.gauss(SETPOINT, 0.25))
+            ph = anomalias_ph.get(i, random.gauss(SETPOINT_PH, 0.08))
+            escritor.writerow(
+                [horario.strftime("%Y-%m-%d %H:%M"), round(temp, 2), round(ph, 2)]
+            )
 
 
-def ler_dados(caminho):
-    """Le o CSV e devolve duas listas: horarios e temperaturas."""
-    horarios, temperaturas = [], []
+def ler_coluna(caminho, nome_coluna, conversor=float):
+    """Le uma coluna do CSV de forma generica.
+
+    Devolve duas listas (horarios, valores) com os pares validos de
+    'timestamp' e `nome_coluna`. Linhas com dado invalido ou ausente sao
+    ignoradas (com aviso no terminal) em vez de interromper a leitura.
+    """
+    horarios, valores = [], []
     try:
         with open(caminho, encoding="utf-8") as f:
             for linha in csv.DictReader(f):
                 try:
                     horarios.append(datetime.strptime(linha["timestamp"], "%Y-%m-%d %H:%M"))
-                    temperaturas.append(float(linha["temperatura"]))
+                    valores.append(conversor(linha[nome_coluna]))
                 except (ValueError, KeyError):
-                    print(f"Linha ignorada (dado invalido): {linha}")
+                    print(f"Linha ignorada (dado invalido em '{nome_coluna}'): {linha}")
     except FileNotFoundError:
         print(f"Arquivo '{caminho}' nao encontrado. Gerando dados simulados...")
         gerar_dados_simulados(caminho)
-        return ler_dados(caminho)
-    return horarios, temperaturas
+        return ler_coluna(caminho, nome_coluna, conversor)
+    return horarios, valores
+
+
+def ler_dados(caminho):
+    """Le o CSV e devolve duas listas: horarios e temperaturas.
+
+    Mantido como atalho para a leitura de temperatura; usa ler_coluna por
+    baixo dos panos, que e a funcao generica usada tambem para o pH.
+    """
+    return ler_coluna(caminho, "temperatura", float)
 
 
 def calcular_limites(valores):
@@ -109,7 +129,7 @@ def plotar(horarios, valores, media, lic, lsc, anomalias):
 
 
 def main():
-    horarios, temperaturas = ler_dados(ARQUIVO_DADOS)
+    horarios, temperaturas = ler_coluna(ARQUIVO_DADOS, "temperatura", float)
     media, lic, lsc = calcular_limites(temperaturas)
     anomalias = detectar_anomalias(horarios, temperaturas, lic, lsc)
 
@@ -118,6 +138,16 @@ def main():
     print(f"Anomalias encontradas: {len(anomalias)}")
     for h, v in anomalias:
         print(f"  * {h:%H:%M} -> {v:.2f} C")
+
+    horarios_ph, phs = ler_coluna(ARQUIVO_DADOS, "ph", float)
+    media_ph, lic_ph, lsc_ph = calcular_limites(phs)
+    anomalias_ph = detectar_anomalias(horarios_ph, phs, lic_ph, lsc_ph)
+
+    print(f"\npH analisado: {len(phs)} leituras")
+    print(f"Media pH: {media_ph:.2f} | Limites: {lic_ph:.2f} a {lsc_ph:.2f}")
+    print(f"Anomalias de pH encontradas: {len(anomalias_ph)}")
+    for h, v in anomalias_ph:
+        print(f"  * {h:%H:%M} -> pH {v:.2f}")
 
     plotar(horarios, temperaturas, media, lic, lsc, anomalias)
 
