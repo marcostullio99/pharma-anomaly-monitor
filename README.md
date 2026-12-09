@@ -4,12 +4,12 @@ Sistema de monitoramento de processo com detecção de anomalias para manufatura
 
 Evolução do projeto de estudo [`monitor-processo`](https://github.com/marcostullio99/monitor-processo), unindo automação industrial e Python.
 
-## Como funciona (v0.2)
+## Como funciona (v0.3)
 
-- Lê as leituras de um CSV (ou gera dados simulados de 24h, uma leitura a cada 5 min)
+- Lê temperatura e pH de um CSV via uma função genérica de leitura (`ler_coluna`), ou gera dados simulados de 24h (uma leitura a cada 5 min) para as duas variáveis
 - Calcula os limites de controle estatístico (média ± 3 desvios padrão), ignorando os próprios outliers no cálculo da média/desvio
 - Marca como anomalia tudo que sai dos limites
-- Gera um relatório no terminal e um gráfico (`grafico_monitor.png`)
+- Gera um relatório no terminal para as duas variáveis e um gráfico da temperatura (`grafico_monitor.png`) — o gráfico do pH é o próximo passo
 
 ## Como rodar
 
@@ -25,11 +25,12 @@ pip install -r requirements.txt
 pytest -v
 ```
 
-Os testes cobrem o cálculo dos limites de controle e a detecção de anomalias. O repositório também roda esses testes automaticamente a cada push via GitHub Actions.
+Os testes cobrem o cálculo dos limites de controle, a detecção de anomalias e a leitura genérica de colunas (`ler_coluna`). O repositório também roda esses testes automaticamente a cada push via GitHub Actions.
 
 ## Próximos passos
 
-- Ler dados de mais variáveis (pressão, pH, oxigênio dissolvido)
+- Ler dados de mais variáveis (pressão, oxigênio dissolvido)
+- Gráfico também para o pH (hoje só a temperatura é plotada)
 - Alertas em tempo real
 - API com Django para consultar o histórico
 - Dashboard web
