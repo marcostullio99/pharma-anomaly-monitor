@@ -56,10 +56,13 @@ def ler_coluna(caminho, nome_coluna, conversor=float):
         with open(caminho, encoding="utf-8") as f:
             for linha in csv.DictReader(f):
                 try:
-                    horarios.append(datetime.strptime(linha["timestamp"], "%Y-%m-%d %H:%M"))
-                    valores.append(conversor(linha[nome_coluna]))
+                    horario = datetime.strptime(linha["timestamp"], "%Y-%m-%d %H:%M")
+                    valor = conversor(linha[nome_coluna])
                 except (ValueError, KeyError):
                     print(f"Linha ignorada (dado invalido em '{nome_coluna}'): {linha}")
+                    continue
+                horarios.append(horario)
+                valores.append(valor)
     except FileNotFoundError:
         print(f"Arquivo '{caminho}' nao encontrado. Gerando dados simulados...")
         gerar_dados_simulados(caminho)
