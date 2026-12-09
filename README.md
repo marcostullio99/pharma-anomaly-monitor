@@ -9,7 +9,7 @@ Evolução do projeto de estudo [`monitor-processo`](https://github.com/marcostu
 - Lê temperatura e pH de um CSV via uma função genérica de leitura (`ler_coluna`), ou gera dados simulados de 24h (uma leitura a cada 5 min) para as duas variáveis
 - Calcula os limites de controle estatístico (média ± 3 desvios padrão), ignorando os próprios outliers no cálculo da média/desvio
 - Marca como anomalia tudo que sai dos limites
-- Gera um relatório no terminal para as duas variáveis e um gráfico da temperatura (`grafico_monitor.png`) — o gráfico do pH é o próximo passo
+- Gera um relatório no terminal e um gráfico de controle para cada variável (`grafico_monitor.png` para a temperatura, `grafico_ph.png` para o pH), a partir de uma função `plotar()` genérica (título, unidade e arquivo configuráveis)
 
 ## Como rodar
 
@@ -30,7 +30,6 @@ Os testes cobrem o cálculo dos limites de controle, a detecção de anomalias e
 ## Próximos passos
 
 - Ler dados de mais variáveis (pressão, oxigênio dissolvido)
-- Gráfico também para o pH (hoje só a temperatura é plotada)
 - Alertas em tempo real
 - API com Django para consultar o histórico
 - Dashboard web
