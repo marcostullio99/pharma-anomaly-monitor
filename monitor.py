@@ -8,7 +8,7 @@ Etapas:
 2. Le cada variavel de processo com uma funcao generica de leitura (ler_coluna)
 3. Calcula media, desvio padrao e limites de controle (media +/- 3 sigma)
 4. Marca os pontos fora dos limites como anomalias
-5. Gera um grafico (temperatura) e um relatorio no terminal (temperatura e pH)
+5. Gera um grafico para cada variavel (temperatura e pH) e um relatorio no terminal
 """
 
 import csv
@@ -81,6 +81,7 @@ def ler_dados(caminho):
 
 def calcular_limites(valores):
     """Limites de controle estatistico: media +/- 3 desvios padrao.
+
     Usa a mediana e o desvio sem os pontos mais extremos para que as
     proprias anomalias nao 'abram' os limites. Se sobrarem poucos pontos
     "normais" (ex.: muitos outliers proximos entre si, ou poucas leituras
@@ -99,8 +100,6 @@ def calcular_limites(valores):
     media = statistics.mean(normais)
     desvio = statistics.stdev(normais)
     if desvio == 0:
-        # Evita limites "colados" na media quando os dados normais sao
-        # identicos, o que marcaria qualquer variacao minima como anomalia.
         desvio = 1e-6
 
     return media, media - 3 * desvio, media + 3 * desvio
@@ -111,24 +110,30 @@ def detectar_anomalias(horarios, valores, lic, lsc):
     return [(h, v) for h, v in zip(horarios, valores) if v < lic or v > lsc]
 
 
-def plotar(horarios, valores, media, lic, lsc, anomalias):
+def plotar(horarios, valores, media, lic, lsc, anomalias, titulo, unidade, nome_arquivo, cor="#1f6feb"):
+    """Gera um grafico de controle para uma variavel de processo.
+
+    Generica o suficiente para qualquer variavel (temperatura, pH, etc.):
+    `titulo` e `unidade` configuram os rotulos e `nome_arquivo` o PNG de saida,
+    para nao duplicar a funcao a cada nova variavel monitorada.
+    """
     plt.figure(figsize=(12, 5))
-    plt.plot(horarios, valores, color="#1f6feb", linewidth=1, label="Temperatura")
-    plt.axhline(media, color="gray", linestyle="--", linewidth=1, label=f"Media ({media:.2f} C)")
-    plt.axhline(lsc, color="#d1242f", linestyle=":", label=f"Limite superior ({lsc:.2f} C)")
-    plt.axhline(lic, color="#d1242f", linestyle=":", label=f"Limite inferior ({lic:.2f} C)")
+    plt.plot(horarios, valores, color=cor, linewidth=1, label=titulo)
+    plt.axhline(media, color="gray", linestyle="--", linewidth=1, label=f"Media ({media:.2f} {unidade})")
+    plt.axhline(lsc, color="#d1242f", linestyle=":", label=f"Limite superior ({lsc:.2f} {unidade})")
+    plt.axhline(lic, color="#d1242f", linestyle=":", label=f"Limite inferior ({lic:.2f} {unidade})")
     if anomalias:
         ah, av = zip(*anomalias)
         plt.scatter(ah, av, color="#d1242f", s=60, zorder=5, label="Anomalia")
-    plt.title("Monitor de Processo - Temperatura do Biorreator (24h)")
+    plt.title(f"Monitor de Processo - {titulo} do Biorreator (24h)")
     plt.xlabel("Horario")
-    plt.ylabel("Temperatura (C)")
+    plt.ylabel(f"{titulo} ({unidade})")
     plt.legend(loc="lower right", fontsize=8)
     plt.gca().xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
     plt.grid(alpha=0.3)
     plt.tight_layout()
-    plt.savefig("grafico_monitor.png", dpi=150)
-    print("Grafico salvo em grafico_monitor.png")
+    plt.savefig(nome_arquivo, dpi=150)
+    print(f"Grafico salvo em {nome_arquivo}")
 
 
 def main():
@@ -152,7 +157,10 @@ def main():
     for h, v in anomalias_ph:
         print(f"  * {h:%H:%M} -> pH {v:.2f}")
 
-    plotar(horarios, temperaturas, media, lic, lsc, anomalias)
+    plotar(horarios, temperaturas, media, lic, lsc, anomalias,
+           titulo="Temperatura", unidade="C", nome_arquivo="grafico_monitor.png")
+    plotar(horarios_ph, phs, media_ph, lic_ph, lsc_ph, anomalias_ph,
+           titulo="pH", unidade="pH", nome_arquivo="grafico_ph.png", cor="#8250df")
 
 
 if __name__ == "__main__":
