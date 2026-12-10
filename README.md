@@ -18,6 +18,21 @@ pip install -r requirements.txt
 python monitor.py
 ```
 
+## CSV de entrada
+
+Para usar seus próprios dados, salve `dados_biorreator.csv` na pasta em que você executa o comando. Use UTF-8 sem BOM, vírgula entre as colunas e ponto como separador decimal.
+
+O cabeçalho deve conter `timestamp`, `temperatura` (em °C) e `ph`. Use `AAAA-MM-DD HH:MM` para a data e a hora e inclua pelo menos duas leituras válidas de cada variável.
+
+```csv
+timestamp,temperatura,ph
+2026-01-01 08:00,20.1,6.9
+2026-01-01 08:05,20.3,7.0
+2026-01-01 08:10,20.2,7.1
+```
+
+Se o arquivo não existir, o programa cria um CSV com dados simulados nessa pasta.
+
 ## Testes
 
 ```bash
@@ -25,7 +40,7 @@ pip install -r requirements.txt
 pytest -v
 ```
 
-Os testes cobrem o cálculo dos limites de controle, a detecção de anomalias e a leitura genérica de colunas (`ler_coluna`). O repositório também roda esses testes automaticamente a cada push via GitHub Actions.
+Os testes cobrem o cálculo dos limites de controle, a detecção de anomalias e a leitura genérica de colunas (`ler_coluna`). O GitHub Actions executa a suíte em pushes para `main` e pull requests com destino a `main`.
 
 ## Próximos passos
 
