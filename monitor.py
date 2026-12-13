@@ -24,6 +24,14 @@ SETPOINT = 37.0  # graus C - temperatura ideal do processo
 SETPOINT_PH = 7.0  # pH ideal do processo
 N_LEITURAS = 288  # 24h com uma leitura a cada 5 min
 
+# Faixa fisicamente possivel de cada variavel. Usada para rejeitar dado
+# corrompido que ainda assim e um numero valido (ex.: um sensor relatando
+# -500 graus por falha eletrica, ou um pH de 20, impossivel na escala 0-14).
+LIMITES_FISICOS = {
+    "temperatura": (-273.15, 1000.0),
+    "ph": (0.0, 14.0),
+}
+
 
 def gerar_dados_simulados(caminho, n=N_LEITURAS):
     """Cria um CSV com leituras de temperatura e pH, e algumas anomalias propositais."""
@@ -44,12 +52,30 @@ def gerar_dados_simulados(caminho, n=N_LEITURAS):
             )
 
 
+def valor_fisicamente_valido(nome_coluna, valor):
+    """Confere se `valor` esta dentro da faixa fisicamente possivel para `nome_coluna`.
+
+    Protege contra dado corrompido que ainda assim e um numero valido para o
+    conversor (ex.: um sensor de temperatura reportando -500 por falha
+    eletrica, ou um pH de 20, impossivel na escala real de 0 a 14). Colunas
+    sem faixa cadastrada em LIMITES_FISICOS nao sao restringidas.
+    """
+    faixa = LIMITES_FISICOS.get(nome_coluna)
+    if faixa is None:
+        return True
+    minimo, maximo = faixa
+    return minimo <= valor <= maximo
+
+
 def ler_coluna(caminho, nome_coluna, conversor=float):
     """Le uma coluna do CSV de forma generica.
 
     Devolve duas listas (horarios, valores) com os pares validos de
-    'timestamp' e `nome_coluna`. Linhas com dado invalido ou ausente sao
-    ignoradas (com aviso no terminal) em vez de interromper a leitura.
+    'timestamp' e `nome_coluna`. Linhas com dado invalido ou ausente, ou com
+    valor fora da faixa fisicamente possivel para a coluna (ex.: temperatura
+    abaixo do zero absoluto, pH fora de 0-14), sao ignoradas (com aviso no
+    terminal) em vez de interromper a leitura ou contaminar a analise com
+    dado corrompido.
     """
     horarios, valores = [], []
     try:
@@ -60,6 +86,9 @@ def ler_coluna(caminho, nome_coluna, conversor=float):
                     valor = conversor(linha[nome_coluna])
                 except (ValueError, KeyError):
                     print(f"Linha ignorada (dado invalido em '{nome_coluna}'): {linha}")
+                    continue
+                if not valor_fisicamente_valido(nome_coluna, valor):
+                    print(f"Linha ignorada (valor fora da faixa fisica de '{nome_coluna}'): {linha}")
                     continue
                 horarios.append(horario)
                 valores.append(valor)
