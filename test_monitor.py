@@ -80,3 +80,25 @@ def test_ler_coluna_generico_le_e_ignora_linhas_invalidas(tmp_path, capsys):
     assert valores == [7.0, 7.1]
     assert len(horarios) == 2
     assert "invalido" in capsys.readouterr().out
+
+
+def test_ler_coluna_rejeita_valores_fora_da_faixa_fisica(tmp_path, capsys):
+    """ler_coluna deve rejeitar valores que sao numeros validos mas
+    fisicamente impossiveis (ex.: temperatura abaixo do zero absoluto,
+    pH fora da escala 0-14), em vez de deixar dado corrompido contaminar
+    a analise."""
+    caminho = tmp_path / "dados_corrompidos.csv"
+    caminho.write_text(
+        "timestamp,temperatura,ph\n"
+        "2026-01-01 00:00,37.0,7.0\n"
+        "2026-01-01 00:05,-500.0,7.1\n"
+        "2026-01-01 00:10,37.2,20.0\n",
+        encoding="utf-8",
+    )
+
+    _, temperaturas = ler_coluna(str(caminho), "temperatura", float)
+    _, phs = ler_coluna(str(caminho), "ph", float)
+
+    assert temperaturas == [37.0, 37.2]
+    assert phs == [7.0, 7.1]
+    assert "fora da faixa fisica" in capsys.readouterr().out
