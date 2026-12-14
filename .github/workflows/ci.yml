@@ -24,5 +24,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Lint with ruff
+        run: |
+          pip install "ruff>=0.16,<0.17"
+          ruff check --select=E,F,I,UP --line-length=110 .
+
       - name: Run tests
         run: pytest -v
