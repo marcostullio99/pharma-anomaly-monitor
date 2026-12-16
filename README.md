@@ -4,6 +4,22 @@ Sistema de monitoramento de processo com detecção de anomalias para manufatura
 
 Evolução do projeto de estudo [`monitor-processo`](https://github.com/marcostullio99/monitor-processo), unindo automação industrial e Python.
 
+## Exemplo com dados simulados
+
+![Gráfico de controle de 24 horas de temperatura, com quatro leituras marcadas fora dos limites](docs/images/temperatura-simulada.png)
+
+O monitor analisou 288 leituras simuladas de temperatura. As linhas pontilhadas indicam os limites de controle e os quatro pontos vermelhos marcam as leituras fora desses limites.
+
+Para reproduzir o gráfico, instale as dependências conforme [Como rodar](#como-rodar) e execute estes comandos a partir da raiz do repositório. Use uma pasta nova para que o monitor gere o CSV simulado nessa pasta.
+
+```bash
+mkdir demo-simulada
+cd demo-simulada
+python ../monitor.py
+```
+
+A execução gera `dados_biorreator.csv`, `grafico_monitor.png` (temperatura) e `grafico_ph.png` (pH) dentro da pasta `demo-simulada`.
+
 ## Como funciona (v0.3)
 
 - Lê temperatura e pH de um CSV via uma função genérica de leitura (`ler_coluna`), ou gera dados simulados de 24h (uma leitura a cada 5 min) para as duas variáveis
