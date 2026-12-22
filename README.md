@@ -1,6 +1,6 @@
 # Pharma Anomaly Monitor
 
-Sistema de monitoramento de processo com detecção de anomalias para manufatura farmacêutica (projeto de portfólio).
+Projeto de portfólio em Python que lê medições de temperatura e pH de um biorreator em CSV. O programa gera gráficos com os limites de controle e marca as leituras fora da faixa.
 
 Evolução do projeto de estudo [`monitor-processo`](https://github.com/marcostullio99/monitor-processo), unindo automação industrial e Python.
 
@@ -8,11 +8,12 @@ Evolução do projeto de estudo [`monitor-processo`](https://github.com/marcostu
 
 ![Gráfico de controle de 24 horas de temperatura, com quatro leituras marcadas fora dos limites](docs/images/temperatura-simulada.png)
 
-O monitor analisou 288 leituras simuladas de temperatura. As linhas pontilhadas indicam os limites de controle e os quatro pontos vermelhos marcam as leituras fora desses limites.
+Quatro das 288 leituras simuladas, feitas a cada cinco minutos, ficaram fora dos limites de controle. Às 12h30, por exemplo, a temperatura de 34,60 °C ficou abaixo do limite inferior de 36,24 °C.
 
-Para reproduzir o gráfico, instale as dependências conforme [Como rodar](#como-rodar) e execute estes comandos a partir da raiz do repositório. Use uma pasta nova para que o monitor gere o CSV simulado nessa pasta.
+Execute os comandos na raiz do repositório. Use uma pasta nova para que o monitor gere o CSV simulado.
 
 ```bash
+python -m pip install -r requirements.txt
 mkdir demo-simulada
 cd demo-simulada
 python ../monitor.py
@@ -41,7 +42,7 @@ pip install -r requirements.txt
 pytest -v
 ```
 
-Os testes cobrem o cálculo dos limites de controle, a detecção de anomalias e a leitura genérica de colunas (`ler_coluna`). O repositório também roda esses testes automaticamente a cada push via GitHub Actions.
+Os testes cobrem o cálculo dos limites de controle, a detecção de anomalias e a leitura genérica de colunas (`ler_coluna`). O GitHub Actions executa a suíte em pushes para `main` e pull requests com destino a `main`.
 
 ## Próximos passos
 
@@ -49,12 +50,3 @@ Os testes cobrem o cálculo dos limites de controle, a detecção de anomalias e
 - Alertas em tempo real
 - API com Django para consultar o histórico
 - Dashboard web
-
-## O que usei
-
-- Funções, listas e tuplas
-- Tratamento de exceções (try/except) na leitura do arquivo
-- Leitura e escrita de CSV
-- Testes automatizados com pytest
-- Integração contínua com GitHub Actions
-- Versionamento com Git e GitHub
