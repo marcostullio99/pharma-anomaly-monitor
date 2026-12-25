@@ -1,6 +1,10 @@
-"""Testes para a logica pura de monitor.py (limites de controle e deteccao de anomalias)."""
+"""Testes dos cálculos, da leitura do CSV e da demonstração do monitor."""
 
+import csv
+import subprocess
+import sys
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -102,3 +106,31 @@ def test_ler_coluna_rejeita_valores_fora_da_faixa_fisica(tmp_path, capsys):
     assert temperaturas == [37.0, 37.2]
     assert phs == [7.0, 7.1]
     assert "fora da faixa fisica" in capsys.readouterr().out
+
+
+def test_demonstracao_gera_csv_e_graficos_em_uma_pasta_vazia(tmp_path, monkeypatch):
+    monkeypatch.setenv("MPLBACKEND", "Agg")
+    monkeypatch.setenv("PYTHONIOENCODING", "utf-8")
+    script = Path(__file__).resolve().with_name("monitor.py")
+
+    resultado = subprocess.run(
+        [sys.executable, str(script)],
+        cwd=tmp_path,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        encoding="utf-8",
+        check=False,
+        timeout=45,
+    )
+
+    assert resultado.returncode == 0, resultado.stdout
+    assert "Anomalias encontradas: 4" in resultado.stdout.splitlines()
+
+    with (tmp_path / "dados_biorreator.csv").open(encoding="utf-8", newline="") as arquivo:
+        registros = csv.DictReader(arquivo)
+        assert registros.fieldnames == ["timestamp", "temperatura", "ph"]
+        assert sum(1 for _ in registros) == 288
+
+    for nome in ("grafico_monitor.png", "grafico_ph.png"):
+        with (tmp_path / nome).open("rb") as grafico:
+            assert grafico.read(8) == b"\x89PNG\r\n\x1a\n", nome
