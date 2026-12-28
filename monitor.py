@@ -82,8 +82,12 @@ def ler_coluna(caminho, nome_coluna, conversor=float):
         with open(caminho, encoding="utf-8") as f:
             for linha in csv.DictReader(f):
                 try:
-                    horario = datetime.strptime(linha["timestamp"], "%Y-%m-%d %H:%M")
-                    valor = conversor(linha[nome_coluna])
+                    timestamp = linha["timestamp"]
+                    valor_csv = linha[nome_coluna]
+                    if timestamp is None or valor_csv is None:
+                        raise ValueError("Campo ausente no CSV.")
+                    horario = datetime.strptime(timestamp, "%Y-%m-%d %H:%M")
+                    valor = conversor(valor_csv)
                 except (ValueError, KeyError):
                     print(f"Linha ignorada (dado invalido em '{nome_coluna}'): {linha}")
                     continue
