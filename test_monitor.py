@@ -86,6 +86,42 @@ def test_ler_coluna_generico_le_e_ignora_linhas_invalidas(tmp_path, capsys):
     assert "invalido" in capsys.readouterr().out
 
 
+def test_ler_coluna_preserva_temperatura_quando_falta_ph(tmp_path, capsys):
+    caminho = tmp_path / "dados.csv"
+    caminho.write_text(
+        "timestamp,temperatura,ph\n"
+        "2026-01-01 08:00,37.0,7.0\n"
+        "2026-01-01 08:05,37.1\n"
+        "2026-01-01 08:10,37.2,7.2\n",
+        encoding="utf-8",
+    )
+
+    _, temperaturas = ler_coluna(caminho, "temperatura")
+    horarios, phs = ler_coluna(caminho, "ph")
+
+    assert temperaturas == [37.0, 37.1, 37.2]
+    assert horarios == [datetime(2026, 1, 1, 8), datetime(2026, 1, 1, 8, 10)]
+    assert phs == [7.0, 7.2]
+    assert "dado invalido em 'ph'" in capsys.readouterr().out
+
+
+def test_ler_coluna_ignora_linha_sem_timestamp_no_fim(tmp_path, capsys):
+    caminho = tmp_path / "dados.csv"
+    caminho.write_text(
+        "temperatura,ph,timestamp\n"
+        "37.0,7.0,2026-01-01 08:00\n"
+        "37.1,7.1\n"
+        "37.2,7.2,2026-01-01 08:10\n",
+        encoding="utf-8",
+    )
+
+    horarios, temperaturas = ler_coluna(caminho, "temperatura")
+
+    assert horarios == [datetime(2026, 1, 1, 8), datetime(2026, 1, 1, 8, 10)]
+    assert temperaturas == [37.0, 37.2]
+    assert "dado invalido em 'temperatura'" in capsys.readouterr().out
+
+
 def test_ler_coluna_rejeita_valores_fora_da_faixa_fisica(tmp_path, capsys):
     """ler_coluna deve rejeitar valores que sao numeros validos mas
     fisicamente impossiveis (ex.: temperatura abaixo do zero absoluto,
