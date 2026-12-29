@@ -14,6 +14,7 @@ Etapas:
 import csv
 import random
 import statistics
+import sys
 from datetime import datetime, timedelta
 
 import matplotlib.dates as mdates
@@ -23,6 +24,7 @@ ARQUIVO_DADOS = "dados_biorreator.csv"
 SETPOINT = 37.0  # graus C - temperatura ideal do processo
 SETPOINT_PH = 7.0  # pH ideal do processo
 N_LEITURAS = 288  # 24h com uma leitura a cada 5 min
+MIN_LEITURAS = 2
 
 # Faixa fisicamente possivel de cada variavel. Usada para rejeitar dado
 # corrompido que ainda assim e um numero valido (ex.: um sensor relatando
@@ -116,9 +118,10 @@ def calcular_limites(valores):
     "normais" (ex.: muitos outliers proximos entre si, ou poucas leituras
     no total), usa todos os valores para nao quebrar com StatisticsError.
     """
-    if len(valores) < 2:
+    if len(valores) < MIN_LEITURAS:
         raise ValueError(
-            "calcular_limites precisa de pelo menos 2 leituras para calcular limites de controle."
+            f"calcular_limites precisa de pelo menos {MIN_LEITURAS} leituras "
+            "para calcular limites de controle."
         )
 
     centro = statistics.median(valores)
@@ -165,8 +168,18 @@ def plotar(horarios, valores, media, lic, lsc, anomalias, titulo, unidade, nome_
     print(f"Grafico salvo em {nome_arquivo}")
 
 
-def main():
+def main() -> int:
     horarios, temperaturas = ler_coluna(ARQUIVO_DADOS, "temperatura", float)
+    horarios_ph, phs = ler_coluna(ARQUIVO_DADOS, "ph", float)
+    for serie, valores in (("temperatura", temperaturas), ("pH", phs)):
+        if len(valores) < MIN_LEITURAS:
+            print(
+                f"A série de {serie} precisa de pelo menos {MIN_LEITURAS} leituras válidas. "
+                f"O total encontrado foi {len(valores)}.",
+                file=sys.stderr,
+            )
+            return 1
+
     media, lic, lsc = calcular_limites(temperaturas)
     anomalias = detectar_anomalias(horarios, temperaturas, lic, lsc)
 
@@ -176,7 +189,6 @@ def main():
     for h, v in anomalias:
         print(f"  * {h:%H:%M} -> {v:.2f} C")
 
-    horarios_ph, phs = ler_coluna(ARQUIVO_DADOS, "ph", float)
     media_ph, lic_ph, lsc_ph = calcular_limites(phs)
     anomalias_ph = detectar_anomalias(horarios_ph, phs, lic_ph, lsc_ph)
 
@@ -190,7 +202,8 @@ def main():
            titulo="Temperatura", unidade="C", nome_arquivo="grafico_monitor.png")
     plotar(horarios_ph, phs, media_ph, lic_ph, lsc_ph, anomalias_ph,
            titulo="pH", unidade="pH", nome_arquivo="grafico_ph.png", cor="#8250df")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

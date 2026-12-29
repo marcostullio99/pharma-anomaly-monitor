@@ -108,22 +108,48 @@ def test_ler_coluna_rejeita_valores_fora_da_faixa_fisica(tmp_path, capsys):
     assert "fora da faixa fisica" in capsys.readouterr().out
 
 
-def test_demonstracao_gera_csv_e_graficos_em_uma_pasta_vazia(tmp_path, monkeypatch):
+def executar_monitor(pasta, monkeypatch):
     monkeypatch.setenv("MPLBACKEND", "Agg")
     monkeypatch.setenv("PYTHONIOENCODING", "utf-8")
     script = Path(__file__).resolve().with_name("monitor.py")
 
-    resultado = subprocess.run(
+    return subprocess.run(
         [sys.executable, str(script)],
-        cwd=tmp_path,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
+        cwd=pasta,
+        capture_output=True,
         encoding="utf-8",
         check=False,
         timeout=45,
     )
 
-    assert resultado.returncode == 0, resultado.stdout
+
+@pytest.mark.parametrize(
+    "linhas,serie,quantidade",
+    [
+        ("2026-01-01 08:00,,7.0\n2026-01-01 08:05,,7.1\n", "temperatura", 0),
+        ("2026-01-01 08:00,37.0,7.0\n2026-01-01 08:05,37.1,\n", "pH", 1),
+    ],
+    ids=["temperatura-sem-leitura", "ph-com-uma-leitura"],
+)
+def test_monitor_explica_leituras_insuficientes(tmp_path, monkeypatch, linhas, serie, quantidade):
+    entrada = tmp_path / "dados_biorreator.csv"
+    conteudo = "timestamp,temperatura,ph\n" + linhas
+    entrada.write_text(conteudo, encoding="utf-8")
+
+    resultado = executar_monitor(tmp_path, monkeypatch)
+
+    assert resultado.returncode == 1
+    assert f"A série de {serie} precisa de pelo menos 2 leituras válidas." in resultado.stderr
+    assert f"O total encontrado foi {quantidade}." in resultado.stderr
+    assert "Traceback" not in resultado.stderr
+    assert not list(tmp_path.glob("*.png"))
+    assert entrada.read_text(encoding="utf-8") == conteudo
+
+
+def test_demonstracao_gera_csv_e_graficos_em_uma_pasta_vazia(tmp_path, monkeypatch):
+    resultado = executar_monitor(tmp_path, monkeypatch)
+
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
     assert "Anomalias encontradas: 4" in resultado.stdout.splitlines()
 
     with (tmp_path / "dados_biorreator.csv").open(encoding="utf-8", newline="") as arquivo:
